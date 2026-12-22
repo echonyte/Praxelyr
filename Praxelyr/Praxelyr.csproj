@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>Praxelyr</AssemblyName>
+    <RootNamespace>Praxelyr</RootNamespace>
+    <ApplicationIcon>Assets\Praxelyr.ico</ApplicationIcon>
+    <Product>Praxelyr</Product>
+    <Authors>echotry (echonyte)</Authors>
+    <Copyright>Copyright (c) 2026 echotry (echonyte)</Copyright>
+    <Description>Process priority, affinity and memory utility for Windows</Description>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Praxelyr.ico" LogicalName="Praxelyr.ico" />
+    <InternalsVisibleTo Include="Praxelyr.Tests" />
+  </ItemGroup>
+</Project>

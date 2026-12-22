@@ -1,0 +1,7 @@
+*.exe
+*.log
+*.tmp
+*.ini
+.vs/
+.vscode/
+.idea/
