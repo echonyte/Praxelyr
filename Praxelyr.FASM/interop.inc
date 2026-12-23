@@ -217,6 +217,9 @@ proc ApplyTuningToPid uses rbx rsi rdi, pid, pApp, resetWhenDefault
   invoke OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION or PROCESS_SET_INFORMATION, 0, [pid]
   test rax, rax
   jnz .got_handle
+  invoke OpenProcess, PROCESS_SET_INFORMATION, 0, [pid]
+  test rax, rax
+  jnz .got_handle
   invoke GetLastError
   cmp eax, ERROR_ACCESS_DENIED
   jne .done

@@ -32,6 +32,10 @@ start:
 
   stdcall IsAdministrator
   mov [g_IsAdmin], eax
+  test eax, eax
+  jz .not_admin
+  stdcall TryEnablePrivilege, szPrivDebug
+.not_admin:
 
   stdcall QueryCpuTopology
   invoke GetSystemInfo, addr g_SysInfo
@@ -457,18 +461,18 @@ proc BuildMainControls uses rbx, hwnd
   je .thr_1
   cmp eax, 90
   je .thr_3
-  mov edx, 2
+  mov r8d, 2
   jmp .thr_set
 .thr_0:
-  xor edx, edx
+  xor r8d, r8d
   jmp .thr_set
 .thr_1:
-  mov edx, 1
+  mov r8d, 1
   jmp .thr_set
 .thr_3:
-  mov edx, 3
+  mov r8d, 3
 .thr_set:
-  invoke SendMessageW, [g_hCmbThreshold], CB_SETCURSEL, edx, 0
+  invoke SendMessageW, [g_hCmbThreshold], CB_SETCURSEL, r8d, 0
 
   ; Power plan row
   stdcall MakeCtrl, szClsCombo, szEmpty, WS_CHILD or WS_VISIBLE or CBS_DROPDOWNLIST or CBS_OWNERDRAWFIXED or CBS_HASSTRINGS, 306, 428, 254, 180, IDC_CMB_POWER, [hwnd], [g_hFont]
@@ -994,6 +998,8 @@ proc DarkComboWndProc uses rbx rsi, hwnd, uMsg, wParam, lParam
   je .paint
   cmp eax, CB_SETCURSEL
   je .call_and_redraw
+  cmp eax, WM_COMMAND
+  je .call_and_redraw
   cmp eax, WM_SETFOCUS
   je .call_and_redraw
   cmp eax, WM_KILLFOCUS
@@ -1480,6 +1486,12 @@ proc MainWndProc uses rbx rsi rdi, hwnd, uMsg, wParam, lParam
   je .cmd_clean_app
   cmp eax, IDC_BTN_CLEAN_ALL
   je .cmd_clean_all
+  cmp eax, IDC_CMB_PRIORITY
+  je .cmd_combo_redraw
+  cmp eax, IDC_CMB_IO
+  je .cmd_combo_redraw
+  cmp eax, IDC_CMB_MAX_RAM
+  je .cmd_combo_redraw
   cmp eax, IDC_CHK_ECO
   je .cmd_chk_eco
   cmp eax, IDC_CHK_KEEP_AWAKE
@@ -1750,11 +1762,24 @@ proc MainWndProc uses rbx rsi rdi, hwnd, uMsg, wParam, lParam
   xor eax, eax
   ret
 
+.cmd_combo_redraw:
+  mov rax, [wParam]
+  shr rax, 16
+  cmp ax, CBN_SELCHANGE
+  je .do_combo_redraw
+  cmp ax, 8 ; CBN_CLOSEUP
+  jne .ret0
+.do_combo_redraw:
+  invoke InvalidateRect, [lParam], 0, 0
+  xor eax, eax
+  ret
+
 .cmd_threshold:
   mov rax, [wParam]
   shr rax, 16
   cmp ax, CBN_SELCHANGE
   jne .ret0
+  invoke InvalidateRect, [lParam], 0, 0
   invoke SendMessageW, [g_hCmbThreshold], CB_GETCURSEL, 0, 0
   cmp eax, 0
   je .set_thr_70
@@ -1782,6 +1807,7 @@ proc MainWndProc uses rbx rsi rdi, hwnd, uMsg, wParam, lParam
   shr rax, 16
   cmp ax, CBN_SELCHANGE
   jne .ret0
+  invoke InvalidateRect, [lParam], 0, 0
   invoke SendMessageW, [g_hCmbPower], CB_GETCURSEL, 0, 0
   cmp eax, 0
   jl .ret0
@@ -1817,13 +1843,13 @@ proc MainWndProc uses rbx rsi rdi, hwnd, uMsg, wParam, lParam
   cmp [g_CalmActive], 0
   je .calm_off
   stdcall ApplyCalmPower
-  invoke SetWindowTextW, [g_hLblModeHint], szHintCalmOn
+  stdcall CpuGuardTick
   invoke SetWindowTextW, [g_hLblStatusBar], szMsgCalmOn
   xor eax, eax
   ret
 .calm_off:
   stdcall RestoreCalmPower
-  invoke SetWindowTextW, [g_hLblModeHint], szEmpty
+  stdcall CpuGuardTick
   invoke SetWindowTextW, [g_hLblStatusBar], szMsgCalmOff
   xor eax, eax
   ret
@@ -1924,6 +1950,7 @@ szIniFmt           du '%s\praxelyr-asm.ini', 0
 szIniFallback      du 'praxelyr-asm.ini', 0
 szPrivProfile      du 'SeProfileSingleProcessPrivilege', 0
 szPrivBasePrio     du 'SeIncreaseBasePriorityPrivilege', 0
+szPrivDebug        du 'SeDebugPrivilege', 0
 
 szClsStatic        du 'STATIC', 0
 szClsButton        du 'BUTTON', 0
